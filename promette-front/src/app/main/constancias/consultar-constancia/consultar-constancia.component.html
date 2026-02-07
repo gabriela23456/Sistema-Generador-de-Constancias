@@ -1,0 +1,223 @@
+<div class="container-fluid p-4">
+  <div class="row">
+    <div class="col-12">
+      <h2 class="mb-4">
+        <i class="bi bi-search me-2"></i>
+        Consultar Constancia
+      </h2>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- Formulario de búsqueda -->
+    <div class="col-lg-6">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Buscar Constancia</h5>
+        </div>
+        <div class="card-body">
+          <form [formGroup]="searchForm">
+            <!-- Búsqueda por CURP -->
+            <div class="mb-4">
+              <label class="form-label">
+                <i class="bi bi-person-badge me-1"></i>
+                Buscar por CURP
+              </label>
+              <div class="input-group">
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="curp"
+                  placeholder="ABCD123456HDFGHG01"
+                  maxlength="18"
+                  (input)="onCurpInput($event)"
+                  style="text-transform: uppercase;"
+                >
+                <button class="btn btn-outline-primary" type="button" (click)="searchByCURP()" [disabled]="searchForm.get('curp')?.invalid || isLoading">
+                  <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-1"></span>
+                  <i *ngIf="!isLoading" class="bi bi-search me-1"></i>
+                  Buscar
+                </button>
+              </div>
+              <div *ngIf="searchForm.get('curp')?.invalid && searchForm.get('curp')?.touched" 
+                   class="text-danger small mt-1">
+                CURP inválida
+              </div>
+            </div>
+
+            <!-- Botón limpiar -->
+            <div class="d-flex justify-content-end">
+              <button 
+                type="button" 
+                class="btn btn-outline-secondary"
+                (click)="clearSearch()"
+              >
+                <i class="bi bi-arrow-clockwise me-1"></i>
+                Limpiar
+              </button>
+            </div>
+          </form>
+
+          <!-- Mensaje de error -->
+          <div *ngIf="errorMessage" class="alert alert-danger mt-3" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            {{ errorMessage }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="col-lg-6">
+      <div class="card" *ngIf="showResults && constancias?.length">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0">Resultados de constancias</h5>
+          <span class="badge bg-secondary">{{ constancias.length }}</span>
+        </div>
+        <div class="card-body">
+          <div *ngFor="let constanciaData of constancias; let i = index" class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <h6 class="card-title mb-0">
+                <i class="bi bi-file-earmark-text me-2"></i>
+                Constancia #{{ i + 1 }}
+              </h6>
+              <span [class]="getEstadoClass(constanciaData.estado)">
+                {{ getEstadoText(constanciaData.estado) }}
+              </span>
+            </div>
+            <div class="card-body">
+              <div class="row">
+                <div class="col-md-6 mb-2">
+                  <strong class="text-primary">Folio:</strong>
+                  <p class="mb-0 text-muted">{{ constanciaData.folio }}</p>
+                </div>
+
+                <div class="col-md-6 mb-2">
+                  <strong class="text-primary">CURP:</strong>
+                  <p class="mb-0 text-muted">{{ constanciaData.curp }}</p>
+                </div>
+
+                <div class="col-12 mb-2">
+                  <strong class="text-primary">Nombre completo:</strong>
+                  <p class="mb-0 text-muted">{{ constanciaData.nombre }}</p>
+                </div>
+
+                <div class="col-12 mb-2">
+                  <strong class="text-primary">Correo electrónico:</strong>
+                  <p class="mb-0 text-muted">{{ constanciaData.correo }}</p>
+                </div>
+
+                <div class="col-12 mb-2">
+                  <strong class="text-primary">Curso/Taller:</strong>
+                  <p class="mb-0 text-muted">{{ constanciaData.curso }}</p>
+                </div>
+
+                <div class="col-md-4 mb-2">
+                  <strong class="text-primary">Fecha inicio:</strong>
+                  <p class="mb-0 text-muted">{{ constanciaData.fechaInicio | date:'dd/MM/yyyy' }}</p>
+                </div>
+
+                <div class="col-md-4 mb-2">
+                  <strong class="text-primary">Fecha fin:</strong>
+                  <p class="mb-0 text-muted">{{ constanciaData.fechaFin | date:'dd/MM/yyyy' }}</p>
+                </div>
+
+                <div class="col-md-4 mb-2">
+                  <strong class="text-primary">Fecha emisión:</strong>
+                  <p class="mb-0 text-muted">{{ constanciaData.fechaEmision | date:'dd/MM/yyyy' }}</p>
+                </div>
+
+                <!-- Código QR -->
+                <div class="col-md-6 mb-3">
+                  <strong class="text-primary">Código QR:</strong>
+                  <div class="text-center mt-2">
+                    <div *ngIf="constanciaData.qrCode; else noQrCode" class="qr-container">
+                      <img 
+                        [src]="constanciaData.qrCode" 
+                        alt="Código QR" 
+                        class="img-fluid border rounded" 
+                        style="max-width: 120px; max-height: 120px;"
+                        [attr.data-constancia-id]="constanciaData.id"
+                        (error)="onQrCodeError($event)"
+                        (load)="onQrCodeLoad($event)"
+                      >
+                    </div>
+                    <ng-template #noQrCode>
+                      <div class="text-muted p-3 border rounded bg-light">
+                        <i class="bi bi-qr-code" style="font-size: 2rem;"></i>
+                        <p class="mb-0 mt-2 small">QR Code no disponible</p>
+                      </div>
+                    </ng-template>
+                  </div>
+                </div>
+
+                <!-- URL de validación -->
+                <div class="col-md-6 mb-3">
+                  <strong class="text-primary">URL de validación:</strong>
+                  <div class="input-group mt-2">
+                    <input 
+                      type="text" 
+                      class="form-control form-control-sm" 
+                      [value]="constanciaData.validationUrl"
+                      readonly
+                    >
+                    <button 
+                      class="btn btn-outline-primary btn-sm" 
+                      type="button"
+                      (click)="validateConstancia(constanciaData)"
+                      title="Abrir en nueva ventana"
+                    >
+                      <i class="bi bi-box-arrow-up-right"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Botones de acción por constancia -->
+                <div class="col-12">
+                  <div class="d-flex gap-2 flex-wrap">
+                    <button 
+                      class="btn btn-primary btn-sm"
+                      (click)="downloadConstancia(constanciaData)"
+                    >
+                      <i class="bi bi-download me-1"></i>
+                      Descargar PDF
+                    </button>
+                    
+                    <button 
+                      class="btn btn-outline-success btn-sm"
+                      (click)="validateConstancia(constanciaData)"
+                    >
+                      <i class="bi bi-shield-check me-1"></i>
+                      Validar Constancia
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mensaje cuando no hay resultados -->
+      <div *ngIf="showResults && (!constancias || constancias.length === 0)" class="card">
+        <div class="card-body text-center">
+          <i class="bi bi-search" style="font-size: 3rem; color: #6c757d;"></i>
+          <h5 class="mt-3">No se encontraron resultados</h5>
+          <p class="text-muted">Intenta con otros criterios de búsqueda.</p>
+        </div>
+      </div>
+
+      <!-- Mensaje inicial -->
+      <div *ngIf="!showResults" class="card">
+        <div class="card-body text-center">
+          <i class="bi bi-file-earmark-text" style="font-size: 3rem; color: #6c757d;"></i>
+          <h5 class="mt-3">Consulta de Constancias</h5>
+          <p class="text-muted">
+            Utiliza el formulario para buscar constancias por CURP.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

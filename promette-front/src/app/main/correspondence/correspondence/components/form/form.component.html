@@ -1,0 +1,690 @@
+<form [formGroup]="form" class="p-4" (ngSubmit)="onSubmit()">
+  <ng-container *ngIf="data?.mode === 'status'; else fullForm">
+    <div class="card p-3 mb-3 custom-card">
+      <div class="row g-2">
+        <div class="col-6">
+          <label class="form-label mb-0 fw-bold">Folio correspondencia:</label>
+          <div class="form-control-plaintext">
+            {{ data?.correspondencia?.folio_correspondencia }}
+          </div>
+        </div>
+        <div class="col-6">
+          <label class="form-label mb-0 fw-bold">Folio sistema:</label>
+          <div class="form-control-plaintext">
+            {{ data?.correspondencia?.folio_sistema }}
+          </div>
+        </div>
+        <div class="col-6">
+          <label class="form-label mb-0 fw-bold">Fecha:</label>
+          <div class="form-control-plaintext">
+            {{
+              data?.correspondencia?.fecha_correspondencia | date : "yyyy-MM-dd"
+            }}
+          </div>
+        </div>
+        <div class="col-6">
+          <label class="form-label mb-0 fw-bold">Prioridad:</label>
+          <div class="form-control-plaintext">
+            {{ data?.correspondencia?.nombre_prioridad }}
+          </div>
+        </div>
+        <div class="col-6">
+          <label class="form-label mb-0 fw-bold">Forma de entrega:</label>
+          <div class="form-control-plaintext">
+            {{ data?.correspondencia?.nombre_entrega }}
+          </div>
+        </div>
+        <div class="col-6">
+          <label class="form-label mb-0 fw-bold">Estado actual:</label>
+          <div class="form-control-plaintext fw-bold text-primary">
+            {{
+              data?.correspondencia?.rl_correspondencia_usuario_estados?.length
+                ? data.correspondencia.rl_correspondencia_usuario_estados[
+                    data.correspondencia.rl_correspondencia_usuario_estados
+                      .length - 1
+                  ]?.ct_correspondencia_estado_ct_correspondencia_estado
+                    ?.nombre_estado || "--"
+                : "--"
+            }}
+          </div>
+        </div>
+        <div class="col-12">
+          <label class="form-label mb-0 fw-bold">Resumen:</label>
+          <div class="form-control-plaintext" style="white-space: pre-line">
+            {{ data?.correspondencia?.resumen_correspondencia }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="estado_correspondencia" class="form-label"
+        >Estado de la correspondencia:</label
+      >
+      <select
+        id="estado_correspondencia"
+        class="form-select w-100"
+        formControlName="ct_correspondencia_estado"
+      >
+        <option value="">Seleccione un estado</option>
+        <option
+          *ngFor="let estado of estadosCorrespondencia"
+          [value]="estado.id_correspondencia_estado"
+        >
+          {{ estado.nombre_estado }}
+        </option>
+      </select>
+    </div>
+    <!-- Mostrar destinatario solo si el estado es 4 (en status modal) -->
+    <div
+      class="mb-3"
+      *ngIf="
+        (form.get('ct_correspondencia_estado')?.value == 4 || form.get('ct_correspondencia_estado')?.value === '4') &&
+        data?.mode === 'status'
+      "
+    >
+      <label for="destinatario_1" class="form-label mb-2">Destinatario:</label>
+      <div></div>
+      <p-autoComplete
+        #autoDestinatario
+        id="destinatario_1"
+        formControlName="destinatario_1"  
+        [suggestions]="filteredDestinatarios"
+        (completeMethod)="filterPeople($event, 'destinatario')"
+        [forceSelection]="false"
+        [minLength]="1"
+        [delay]="0"
+        (input)="onRawInput($event, 'destinatario')"
+        (compositionstart)="onCompositionStart()"
+        (compositionend)="onCompositionEnd($event, 'destinatario')"
+        (onFocus)="onAutoFocus('destinatario')"
+        (onBlur)="onInputBlur('destinatario')"
+        inputClass="form-control mt-3"
+        [inputStyle]="{ width: '100%' }"
+        [style]="{ width: '100%' }"
+        class="w-100"
+        placeholder="Seleccione de la lista o escriba texto libre"
+        optionLabel="nombreCompleto"
+      >
+        <ng-template let-item pTemplate="item">
+          <div
+            class="auto-opt"
+            (click)="onOptionPointerDown($event, item, 'destinatario')"
+          >
+            <span>{{
+              item.nombreCompleto ||
+                item.informacion?.nombreCompleto ||
+                "Sin nombre"
+            }}</span>
+            <span
+              *ngIf="item.area || item.nombre_area"
+              class="text-muted"
+              style="font-size: 0.9em"
+            >
+              — {{ item.area || item.nombre_area }}
+            </span>
+          </div>
+        </ng-template>
+        <ng-template pTemplate="empty">
+          <ng-container
+            *ngIf="typeof form.get('destinatario_1')?.value === 'string' && filteredDestinatarios.length === 0"
+          >
+            <div>No results found</div>
+          </ng-container>
+        </ng-template>
+      </p-autoComplete>
+    </div>
+    <div class="mb-3">
+      <label for="observacion" class="form-label">Observación:</label>
+      <textarea
+        id="observacion"
+        formControlName="observaciones"
+        class="form-control"
+        [ngClass]="{
+          'is-invalid':
+            form.get('observaciones')?.hasError('maxlength') &&
+            (form.get('observaciones')?.touched ||
+              form.get('observaciones')?.dirty)
+        }"
+        rows="3"
+        placeholder="Ingrese una observación"
+        (input)="form.get('observaciones')?.markAsTouched()"
+      ></textarea>
+      <div
+        *ngIf="
+          form.get('observaciones')?.hasError('maxlength') &&
+          (form.get('observaciones')?.touched ||
+            form.get('observaciones')?.dirty)
+        "
+        class="text-danger"
+      >
+        La observación no puede exceder 300 caracteres.
+      </div>
+      <div
+        class="text-end"
+        [ngClass]="{
+          'text-danger': getObservacionesCharCount() > 300,
+          'text-muted': getObservacionesCharCount() <= 300
+        }"
+        style="font-size: 0.9em"
+      >
+        Caracteres: {{ getObservacionesCharCount() }} / 300
+      </div>
+    </div>
+    <!-- Campo para subir PDF solo si el estado es 3 (Respondida) en modal de cambio de estado -->
+    <div
+      class="mb-3"
+      *ngIf="
+        form.get('ct_correspondencia_estado')?.value == 3 &&
+        data?.mode === 'status'
+      "
+    >
+      <label for="pdf_respondida" class="form-label"
+        >Adjuntar PDF de respuesta (opcional):</label
+      >
+      <p-fileUpload
+        #fileUploadEdit
+        mode="basic"
+        [maxFileSize]="null"
+        accept="application/pdf"
+        chooseLabel="Subir PDF"
+        (onSelect)="onFileSelect($event)"
+        (onClear)="onFileClear()"
+        (onError)="onError($event)"
+        invalidFileSizeMessageSummary="El Archivo es demasiado grande,"
+        invalidFileSizeMessageDetail="el tamaño máximo es {0}"
+        invalidFileTypeMessageSummary="Archivo inválido,"
+        invalidFileTypeMessageDetail="solo se permiten archivos PDF"
+        class="w-100 custom-fileupload-es"
+        [customUpload]="true"
+      >
+        <ng-template pTemplate="content">
+          <span *ngIf="selectedFile">{{ selectedFile.name }}</span>
+        </ng-template>
+      </p-fileUpload>
+      <small class="form-text text-muted">
+        Suba un archivo PDF (opcional)
+      </small>
+    </div>
+    <!-- Mostrar solo en modo agregar, no en status modal -->
+    <div class="mb-3" *ngIf="data?.mode !== 'status'">
+      <label>Destinatario seleccionado:</label>
+      <span class="fw-bold text-primary">
+        {{
+          selectedDestinatario?.nombreCompleto ||
+            (selectedDestinatario?.informacion?.nombre || "") +
+              " " +
+              (selectedDestinatario?.informacion?.apellido_paterno || "") +
+              " " +
+              (selectedDestinatario?.informacion?.apellido_materno || "")
+        }}
+      </span>
+    </div>
+    <div class="mb-3" *ngIf="data?.mode !== 'status'">
+      <label>Remitente seleccionado:</label>
+      <span class="fw-bold text-primary">
+        {{
+          selectedRemitente?.nombreCompleto ||
+            (selectedRemitente?.informacion?.nombre || "") +
+              " " +
+              (selectedRemitente?.informacion?.apellido_paterno || "") +
+              " " +
+              (selectedRemitente?.informacion?.apellido_materno || "")
+        }}
+      </span>
+    </div>
+    <div class="d-flex justify-content-end gap-2">
+      <button
+        pButton
+        type="button"
+        label="Cancelar"
+        class="p-button-secondary"
+        (click)="onCancel()"
+      ></button>
+      <button
+        type="submit"
+        class="animated-button"
+        [class.success]="isSuccess"
+        [disabled]="isSaving || !form.valid || isSuccess"
+        (mouseenter)="isHovered = true"
+        (mouseleave)="isHovered = false"
+      >
+        <div class="shine-effect" [class.animate]="!isSaving"></div>
+        <div class="button-content">
+          <div *ngIf="isSaving" class="button-state fade-in">
+            <div class="logo-container">
+              <img
+                src="https://dev.septlaxcala.gob.mx/promette/img/Logos/florColor2.png"
+                alt="Flor Tlaxcala"
+                class="logo spinning pulsing"
+              />
+            </div>
+            <span>Guardando...</span>
+          </div>
+          <div *ngIf="isSuccess && !isSaving" class="button-state fade-in">
+            <div class="check-icon scale-in">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="20,6 9,17 4,12"></polyline>
+              </svg>
+            </div>
+            <span>Guardado</span>
+          </div>
+          <div *ngIf="!isSaving && !isSuccess" class="button-state fade-in">
+            <div class="logo-container" [class.hover-animation]="isHovered">
+              <img
+                src="https://dev.septlaxcala.gob.mx/promette/img/Logos/florColor2.png"
+                alt="Flor Tlaxcala"
+                class="logo"
+                [class.wiggle]="isHovered"
+              />
+            </div>
+            <span>Guardar</span>
+          </div>
+        </div>
+        <div *ngIf="isSaving" class="particles">
+          <div
+            *ngFor="let particle of particles; let i = index"
+            class="particle"
+            [style.left.px]="particle.x"
+            [style.animation-delay.s]="i * 0.3"
+          ></div>
+        </div>
+      </button>
+    </div>
+  </ng-container>
+  <ng-template #fullForm>
+    <div class="mb-3">
+      <label for="destinatario_1" class="form-label mb-2">Destinatario:</label>
+      <div></div>
+      <p-autoComplete
+        #autoDestinatario
+        id="destinatario_1"
+        formControlName="destinatario_1"
+        [suggestions]="filteredDestinatarios"
+        (completeMethod)="filterPeople($event, 'destinatario')"
+        [forceSelection]="false"
+        [minLength]="1"
+        [delay]="0"
+        (input)="onRawInput($event, 'destinatario')"
+        (compositionstart)="onCompositionStart()"
+        (compositionend)="onCompositionEnd($event, 'destinatario')"
+        (onFocus)="onAutoFocus('destinatario')"
+        (onBlur)="onInputBlur('destinatario')"
+        inputClass="form-control mt-3"
+        [inputStyle]="{ width: '100%' }"
+        [style]="{ width: '100%' }"
+        class="w-100"
+        placeholder="Ingrese el destinatario"
+        optionLabel="nombreCompleto"
+      >
+        <ng-template let-item pTemplate="item">
+          <div
+            class="auto-opt"
+            (pointerdown)="onOptionPointerDown($event, item, 'destinatario')"
+            (touchstart)="onOptionPointerDown($event, item, 'destinatario')"
+            (mousedown)="onOptionPointerDown($event, item, 'destinatario')"
+          >
+            <span>{{
+              item.nombreCompleto ||
+                item.informacion?.nombreCompleto ||
+                "Sin nombre"
+            }}</span>
+            <span
+              *ngIf="item.area || item.nombre_area"
+              class="text-muted"
+              style="font-size: 0.9em"
+            >
+              — {{ item.area || item.nombre_area }}
+            </span>
+          </div>
+        </ng-template>
+        <ng-template pTemplate="empty">
+          <ng-container
+            *ngIf="typeof form.get('destinatario_1')?.value === 'string' && filteredDestinatarios.length === 0"
+          >
+            <div>No results found</div>
+          </ng-container>
+        </ng-template>
+      </p-autoComplete>
+    </div>
+    <div class="mb-3">
+      <label for="remitente_1" class="form-label mb-2">Remitente:</label>
+      <div></div>
+      <p-autoComplete
+        #autoRemitente
+        id="remitente_1"
+        formControlName="remitente_1"
+        [suggestions]="filteredRemitentes"
+        (completeMethod)="filterPeople($event, 'remitente')"
+        [forceSelection]="false"
+        [minLength]="1"
+        [delay]="0"
+        (input)="onRawInput($event, 'remitente')"
+        (compositionstart)="onCompositionStart()"
+        (compositionend)="onCompositionEnd($event, 'remitente')"
+        (onFocus)="onAutoFocus('remitente')"
+        (onBlur)="onInputBlur('remitente')"
+        inputClass="form-control mt-3"
+        [inputStyle]="{ width: '100%' }"
+        [style]="{ width: '100%' }"
+        class="w-100"
+        placeholder="Seleccione de la lista o escriba texto libre"
+        optionLabel="nombreCompleto"
+      >
+        <ng-template let-item pTemplate="item">
+          <div
+            class="auto-opt"
+            (pointerdown)="onOptionPointerDown($event, item, 'remitente')"
+            (touchstart)="onOptionPointerDown($event, item, 'remitente')"
+            (mousedown)="onOptionPointerDown($event, item, 'remitente')"
+          >
+            <span>{{
+              item.nombreCompleto ||
+                item.informacion?.nombreCompleto ||
+                "Sin nombre"
+            }}</span>
+            <span
+              *ngIf="item.area || item.nombre_area"
+              class="text-muted"
+              style="font-size: 0.9em"
+            >
+              — {{ item.area || item.nombre_area }}
+            </span>
+          </div>
+        </ng-template>
+        <ng-template pTemplate="empty">
+          <ng-container
+            *ngIf="typeof form.get('remitente_1')?.value === 'string' && filteredRemitentes.length === 0"
+          >
+            <div>No results found</div>
+          </ng-container>
+        </ng-template>
+      </p-autoComplete>
+    </div>
+    <!-- Campo opcional: Con copia para (selección múltiple) solo en modo agregar -->
+    <div class="mb-3" *ngIf="data?.mode === 'add'">
+      <label for="cc_usuarios" class="form-label mb-2"
+        >Con copia para (opcional):</label
+      >
+      <div></div>
+      <p-autoComplete
+        id="cc_usuarios"
+        [multiple]="true"
+        [suggestions]="filteredCc"
+        (completeMethod)="filterPeople($event, 'cc')"
+        [forceSelection]="false"
+        [minLength]="1"
+        [delay]="0"
+        (input)="onRawInput($event, 'cc')"
+        (compositionstart)="onCompositionStart()"
+        (compositionend)="onCompositionEnd($event, 'cc')"
+        inputClass="form-control mt-3"
+        [inputStyle]="{ width: '100%' }"
+        [style]="{ width: '100%' }"
+        class="w-100"
+        placeholder="Seleccione personas para CC"
+        [dropdown]="false"
+        optionLabel="nombreCompleto"
+        [ngModelOptions]="{standalone: true}"
+        [ngModel]="selectedCc"
+        (ngModelChange)="onCcChange($event)"
+      >
+        <ng-template let-item pTemplate="item">
+          <div class="auto-opt">
+            <span>{{
+              item.nombreCompleto ||
+                item.informacion?.nombreCompleto ||
+                "Sin nombre"
+            }}</span>
+            <span
+              *ngIf="item.area || item.nombre_area"
+              class="text-muted"
+              style="font-size: 0.9em"
+            >
+              — {{ item.area || item.nombre_area }}
+            </span>
+          </div>
+        </ng-template>
+      </p-autoComplete>
+    </div>
+    <div class="mb-3">
+      <label for="ct_clasificacion_prioridad_id" class="form-label"
+        >Prioridad de la correspondencia:</label
+      >
+      <select
+        id="ct_clasificacion_prioridad_id"
+        class="form-select w-100"
+        formControlName="ct_clasificacion_prioridad_id"
+      >
+        <option value="">Seleccione una prioridad</option>
+        <option
+          *ngFor="let prioridad of prioridades"
+          [value]="prioridad.id_prioridad"
+        >
+          {{ prioridad.nombre_prioridad }}
+        </option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label for="dias_habiles" class="form-label"
+        >Días hábiles para respuesta:</label
+      >
+      <input
+        type="number"
+        id="dias_habiles"
+        formControlName="dias_habiles"
+        class="form-control"
+        placeholder="Ingrese los días hábiles"
+        min="0"
+        max="365"
+        (input)="onDiasHabilesInput($event)"
+      />
+      <div
+        *ngIf="
+          form.get('dias_habiles')?.hasError('min') ||
+          form.get('dias_habiles')?.hasError('max')
+        "
+        class="text-danger"
+      >
+        Los días hábiles deben estar entre 0 y 365.
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="forma_entrega" class="form-label">Forma de entrega:</label>
+      <select
+        id="forma_entrega"
+        class="form-select w-100"
+        formControlName="ct_forma_entrega_id"
+      >
+        <option value="">Seleccione una forma de entrega</option>
+        <option
+          *ngFor="let forma of formasEntrega"
+          [value]="forma.id_forma_entrega"
+        >
+          {{ forma.nombre_entrega }}
+        </option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label for="folio_correspondencia" class="form-label"
+        >Folio de correspondencia:</label
+      >
+      <input
+        pInputText
+        id="folio_correspondencia"
+        formControlName="folio_correspondencia"
+        class="form-control"
+        placeholder="Ingrese el folio de correspondencia"
+      />
+      <div
+        *ngIf="
+          form.get('folio_correspondencia')?.hasError('maxlength') &&
+          (form.get('folio_correspondencia')?.touched ||
+            form.get('folio_correspondencia')?.dirty)
+        "
+        class="text-danger"
+      >
+        El folio no puede exceder 50 caracteres.
+      </div>
+      <div
+        class="text-end"
+        [ngClass]="{
+          'text-danger': getFolioCharCount() > 50,
+          'text-muted': getFolioCharCount() <= 50
+        }"
+        style="font-size: 0.9em"
+      >
+        Caracteres: {{ getFolioCharCount() }} / 50
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="fecha_correspondencia" class="form-label"
+        >Fecha de Recepción:</label
+      >
+
+      <input
+        type="date"
+        pInputText
+        id="fecha_correspondencia"
+        formControlName="fecha_correspondencia"
+        class="form-control"
+        [max]="today"
+      />
+    </div>
+    <div class="mb-3">
+      <label for="resumen" class="form-label">Resumen:</label>
+      <textarea
+        id="resumen"
+        formControlName="resumen"
+        class="form-control"
+        [ngClass]="{
+          'is-invalid':
+            form.get('resumen')?.hasError('maxlength') &&
+            (form.get('resumen')?.touched || form.get('resumen')?.dirty)
+        }"
+        rows="3"
+        placeholder="Ingrese un resumen"
+        (input)="form.get('resumen')?.markAsTouched()"
+      ></textarea>
+      <div
+        *ngIf="
+          form.get('resumen')?.hasError('maxlength') &&
+          (form.get('resumen')?.touched || form.get('resumen')?.dirty)
+        "
+        class="text-danger"
+      >
+        El resumen no puede exceder 300 caracteres.
+      </div>
+      <div
+        class="text-end"
+        [ngClass]="{
+          'text-danger': getResumenCharCount() > 300,
+          'text-muted': getResumenCharCount() <= 300
+        }"
+        style="font-size: 0.9em"
+      >
+        Caracteres: {{ getResumenCharCount() }} / 300
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="ruta_correspondencia" class="form-label"
+        >Documento de correspondencia:</label
+      >
+      <p-fileUpload
+        #fileUpload
+        mode="basic"
+        [maxFileSize]="null"
+        accept="application/pdf"
+        chooseLabel="Subir PDF"
+        (onSelect)="onFileSelect($event)"
+        (onClear)="onFileClear()"
+        (onError)="onError($event)"
+        invalidFileSizeMessageSummary="El Archivo es demasiado grande,"
+        invalidFileSizeMessageDetail="el tamaño máximo es {0}"
+        invalidFileTypeMessageSummary="Archivo inválido,"
+        invalidFileTypeMessageDetail="solo se permiten archivos PDF"
+        class="w-100 custom-fileupload-es"
+        [customUpload]="true"
+      >
+        <ng-template pTemplate="content">
+          <span *ngIf="selectedFile">{{ selectedFile.name }}</span>
+        </ng-template>
+      </p-fileUpload>
+      <small class="form-text text-muted">
+        Suba un archivo PDF (opcional)
+      </small>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+      <button
+        pButton
+        type="button"
+        label="Cancelar"
+        class="p-button-secondary"
+        (click)="onCancel()"
+      ></button>
+      <button
+        type="submit"
+        class="animated-button"
+        [class.success]="isSuccess"
+        [disabled]="isSaving || !form.valid || isSuccess"
+        (mouseenter)="isHovered = true"
+        (mouseleave)="isHovered = false"
+      >
+        <div class="shine-effect" [class.animate]="!isSaving"></div>
+        <div class="button-content">
+          <div *ngIf="isSaving" class="button-state fade-in">
+            <div class="logo-container">
+              <img
+                src="https://dev.septlaxcala.gob.mx/promette/img/Logos/florColor2.png"
+                alt="Flor Tlaxcala"
+                class="logo spinning pulsing"
+              />
+            </div>
+            <span>Guardando...</span>
+          </div>
+          <div *ngIf="isSuccess && !isSaving" class="button-state fade-in">
+            <div class="check-icon scale-in">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="20,6 9,17 4,12"></polyline>
+              </svg>
+            </div>
+            <span>Guardado</span>
+          </div>
+          <div *ngIf="!isSaving && !isSuccess" class="button-state fade-in">
+            <div class="logo-container" [class.hover-animation]="isHovered">
+              <img
+                src="https://dev.septlaxcala.gob.mx/promette/img/Logos/florColor2.png"
+                alt="Flor Tlaxcala"
+                class="logo"
+                [class.wiggle]="isHovered"
+              />
+            </div>
+            <span>Guardar</span>
+          </div>
+        </div>
+        <div *ngIf="isSaving" class="particles">
+          <div
+            *ngFor="let particle of particles; let i = index"
+            class="particle"
+            [style.left.px]="particle.x"
+            [style.animation-delay.s]="i * 0.3"
+          ></div>
+        </div>
+      </button>
+    </div>
+  </ng-template>
+</form>

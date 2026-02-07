@@ -1,0 +1,33 @@
+<div class="modal-header"></div>
+<div class="modal-body">
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Estado</th>
+        <th>Área</th>
+        <th>Observaciones</th>
+        <th>Fecha</th>
+        <th>Documento</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let item of data">
+        <td>{{ item.estado }}</td>
+        <td>{{ item.area }}</td>
+        <td>{{ item.observaciones }}</td>
+        <td>{{ item.fecha }}</td>
+        <td>
+          <a *ngIf="item.documento" [href]="item.documento" target="_blank"
+            >Ver Documento</a
+          >
+          <span *ngIf="!item.documento">No disponible</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary" (click)="closeModal()">
+    Cerrar
+  </button>
+</div>

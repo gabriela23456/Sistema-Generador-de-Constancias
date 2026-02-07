@@ -1,0 +1,580 @@
+<div class="container-fluid p-4">
+  <div class="row">
+    <div class="col-12">
+      <h2 class="mb-4">
+        <i class="bi bi-pencil-square me-2"></i>
+        Modificar Constancia
+      </h2>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- Formulario de búsqueda -->
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Buscar Constancia</h5>
+        </div>
+        <div class="card-body">
+          <form [formGroup]="searchForm">
+            <!-- Búsqueda por CURP -->
+            <div class="mb-4">
+              <label class="form-label">
+                <i class="bi bi-person-badge me-1"></i>
+                Buscar por CURP
+              </label>
+              <div class="input-group">
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="curp"
+                  placeholder="ABCD123456HDFGHG01"
+                  maxlength="18"
+                  (input)="onSearchCurpInput($event)"
+                  style="text-transform: uppercase;"
+                >
+                <button 
+                  class="btn btn-outline-primary" 
+                  type="button"
+                  (click)="searchByCURP()"
+                  [disabled]="searchForm.get('curp')?.invalid || isLoading"
+                >
+                  <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-1"></span>
+                  <i *ngIf="!isLoading" class="bi bi-search me-1"></i>
+                  Buscar
+                </button>
+              </div>
+              <div *ngIf="searchForm.get('curp')?.invalid && searchForm.get('curp')?.touched" 
+                   class="text-danger small mt-1">
+                CURP inválida
+              </div>
+            </div>
+
+            <!-- Eliminado: búsqueda por ID, se restringe a CURP -->
+
+            <!-- Botón limpiar -->
+            <div class="d-flex justify-content-end">
+              <button 
+                type="button" 
+                class="btn btn-outline-secondary"
+                (click)="clearSearch()"
+              >
+                <i class="bi bi-arrow-clockwise me-1"></i>
+                Limpiar
+              </button>
+            </div>
+          </form>
+
+          <!-- Mensaje de error -->
+          <div *ngIf="errorMessage" class="alert alert-danger mt-3" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            {{ errorMessage }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Información y edición -->
+    <div class="col-lg-8">
+      <!-- Lista de constancias encontradas -->
+      <div class="card mb-3" *ngIf="showResults && constancias.length > 1">
+        <div class="card-header">
+          <h5 class="card-title mb-0">
+            <i class="bi bi-list-ul me-2"></i>
+            Constancias encontradas ({{ constancias.length }})
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-12">
+              <div class="list-group">
+                <button 
+                  *ngFor="let constancia of constancias; let i = index"
+                  type="button"
+                  class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                  [class.active]="i === selectedConstanciaIndex"
+                  (click)="selectConstancia(i)"
+                >
+                  <div>
+                    <strong>{{ constancia.folio }}</strong> - {{ constancia.nombre }}
+                    <br>
+                    <small class="text-muted">{{ constancia.curso }}</small>
+                  </div>
+                  <span [class]="getEstadoClass(constancia.estado)">
+                    {{ getEstadoText(constancia.estado) }}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Información de la constancia -->
+      <div class="card" *ngIf="showResults && constanciaData && !showEditForm" id="constancia-details">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0">
+            <i class="bi bi-file-earmark-text me-2"></i>
+            Información de la Constancia
+            <span *ngIf="constancias.length > 1" class="badge bg-info ms-2">
+              {{ selectedConstanciaIndex + 1 }} de {{ constancias.length }}
+            </span>
+          </h5>
+          <span [class]="getEstadoClass(constanciaData.estado)">
+            {{ getEstadoText(constanciaData.estado) }}
+          </span>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6 mb-2">
+              <strong class="text-primary">Folio:</strong>
+              <p class="mb-0 text-muted">{{ constanciaData.folio }}</p>
+            </div>
+
+            <div class="col-md-6 mb-2">
+              <strong class="text-primary">CURP:</strong>
+              <p class="mb-0 text-muted">{{ constanciaData.curp }}</p>
+            </div>
+
+            <div class="col-12 mb-2">
+              <strong class="text-primary">Nombre completo:</strong>
+              <p class="mb-0 text-muted">{{ constanciaData.nombre }}</p>
+            </div>
+
+            <div class="col-12 mb-2">
+              <strong class="text-primary">Correo electrónico:</strong>
+              <p class="mb-0 text-muted">{{ constanciaData.correo }}</p>
+            </div>
+
+            <div class="col-12 mb-2">
+              <strong class="text-primary">Curso/Taller:</strong>
+              <p class="mb-0 text-muted">{{ constanciaData.curso }}</p>
+            </div>
+
+            <div class="col-md-4 mb-2">
+              <strong class="text-primary">Fecha inicio:</strong>
+              <p class="mb-0 text-muted">{{ constanciaData.fechaInicio | date:'dd/MM/yyyy' }}</p>
+            </div>
+
+            <div class="col-md-4 mb-2">
+              <strong class="text-primary">Fecha fin:</strong>
+              <p class="mb-0 text-muted">{{ constanciaData.fechaFin | date:'dd/MM/yyyy' }}</p>
+            </div>
+
+            <div class="col-md-4 mb-2">
+              <strong class="text-primary">Fecha emisión:</strong>
+              <p class="mb-0 text-muted">{{ constanciaData.fechaEmision | date:'dd/MM/yyyy' }}</p>
+            </div>
+
+            <!-- Código QR -->
+            <div class="col-md-6 mb-3">
+              <strong class="text-primary">Código QR:</strong>
+              <div class="text-center mt-2">
+                <div *ngIf="constanciaData.qrCode; else noQrCode" class="qr-container">
+                  <img 
+                    [src]="constanciaData.qrCode" 
+                    alt="Código QR" 
+                    class="img-fluid border rounded" 
+                    style="max-width: 120px; max-height: 120px;"
+                    (error)="onQrCodeError($event)"
+                    (load)="onQrCodeLoad($event)"
+                  >
+                </div>
+                <ng-template #noQrCode>
+                  <div class="text-muted p-3 border rounded bg-light">
+                    <i class="bi bi-qr-code" style="font-size: 2rem;"></i>
+                    <p class="mb-0 mt-2 small">QR Code no disponible</p>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+
+            <!-- URL de validación -->
+            <div class="col-md-6 mb-3">
+              <strong class="text-primary">URL de validación:</strong>
+              <div class="input-group mt-2">
+                <input 
+                  type="text" 
+                  class="form-control form-control-sm" 
+                  [value]="constanciaData.validationUrl"
+                  readonly
+                >
+                <button 
+                  class="btn btn-outline-primary btn-sm" 
+                  type="button"
+                  (click)="openValidationUrl(constanciaData.validationUrl)"
+                  title="Abrir en nueva ventana"
+                >
+                  <i class="bi bi-box-arrow-up-right"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navegación entre constancias -->
+          <div *ngIf="constancias.length > 1" class="d-flex justify-content-between align-items-center mb-3 p-2 bg-light rounded">
+            <button 
+              class="btn btn-outline-secondary btn-sm"
+              (click)="selectConstancia(selectedConstanciaIndex - 1)"
+              [disabled]="selectedConstanciaIndex === 0"
+            >
+              <i class="bi bi-chevron-left me-1"></i>
+              Anterior
+            </button>
+            <span class="text-muted">
+              Constancia {{ selectedConstanciaIndex + 1 }} de {{ constancias.length }}
+            </span>
+            <button 
+              class="btn btn-outline-secondary btn-sm"
+              (click)="selectConstancia(selectedConstanciaIndex + 1)"
+              [disabled]="selectedConstanciaIndex === constancias.length - 1"
+            >
+              Siguiente
+              <i class="bi bi-chevron-right ms-1"></i>
+            </button>
+          </div>
+
+          <!-- Botones de acción -->
+          <div class="d-flex gap-2 mt-3">
+            <button 
+              class="btn btn-primary"
+              (click)="editConstancia()"
+            >
+              <i class="bi bi-pencil me-1"></i>
+              Editar Constancia
+            </button>
+            
+            <button 
+              *ngIf="constanciaData.estado === 'activa'"
+              class="btn btn-outline-danger"
+              (click)="revokeConstancia()"
+            >
+              <i class="bi bi-x-circle me-1"></i>
+              Revocar Constancia
+            </button>
+
+            <button 
+              *ngIf="constanciaData.estado === 'revocada'"
+              class="btn btn-outline-success"
+              (click)="reactivateConstancia()"
+            >
+              <i class="bi bi-check-circle me-1"></i>
+              Reactivar Constancia
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de edición -->
+      <div class="card" *ngIf="showEditForm && constanciaData">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Editar Constancia</h5>
+        </div>
+        <div class="card-body">
+          <form [formGroup]="constanciaForm">
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Nombre(s) *</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="nombre"
+                  placeholder="Nombre(s)"
+                  (input)="onNameInput($event, 'nombre'); onUppercaseInput('nombre')"
+                  style="text-transform: uppercase;"
+                >
+                <div *ngIf="constanciaForm.get('nombre')?.invalid && constanciaForm.get('nombre')?.touched" 
+                     class="text-danger small">
+                  <span *ngIf="constanciaForm.get('nombre')?.errors?.['required']">Requerido</span>
+                  <span *ngIf="constanciaForm.get('nombre')?.errors?.['invalidName']">Solo se permiten letras, espacios y acentos</span>
+                </div>
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Apellido paterno *</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="apellidoPaterno"
+                  placeholder="Apellido paterno"
+                  (input)="onNameInput($event, 'apellidoPaterno'); onUppercaseInput('apellidoPaterno')"
+                  style="text-transform: uppercase;"
+                >
+                <div *ngIf="constanciaForm.get('apellidoPaterno')?.invalid && constanciaForm.get('apellidoPaterno')?.touched" 
+                     class="text-danger small">
+                  <span *ngIf="constanciaForm.get('apellidoPaterno')?.errors?.['required']">Requerido</span>
+                  <span *ngIf="constanciaForm.get('apellidoPaterno')?.errors?.['invalidName']">Solo se permiten letras, espacios y acentos</span>
+                </div>
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Apellido materno *</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="apellidoMaterno"
+                  placeholder="Apellido materno"
+                  (input)="onNameInput($event, 'apellidoMaterno'); onUppercaseInput('apellidoMaterno')"
+                  style="text-transform: uppercase;"
+                >
+                <div *ngIf="constanciaForm.get('apellidoMaterno')?.invalid && constanciaForm.get('apellidoMaterno')?.touched" 
+                     class="text-danger small">
+                  <span *ngIf="constanciaForm.get('apellidoMaterno')?.errors?.['required']">Requerido</span>
+                  <span *ngIf="constanciaForm.get('apellidoMaterno')?.errors?.['invalidName']">Solo se permiten letras, espacios y acentos</span>
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">CURP *</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="curp"
+                  placeholder="ABCD123456HDFGHG01"
+                  maxlength="18"
+                  (input)="onCurpInput($event)"
+                  style="text-transform: uppercase;"
+                >
+                <div *ngIf="constanciaForm.get('curp')?.invalid && constanciaForm.get('curp')?.touched" 
+                     class="text-danger small">
+                  CURP inválida
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Correo electrónico *</label>
+                <input 
+                  type="email" 
+                  class="form-control" 
+                  formControlName="correo"
+                  placeholder="ejemplo@correo.com"
+                >
+                <div *ngIf="constanciaForm.get('correo')?.invalid && constanciaForm.get('correo')?.touched" 
+                     class="text-danger small">
+                  Correo inválido
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Nombre del curso *</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="curso"
+                  placeholder="Nombre del curso o taller"
+                  (input)="onCourseInput($event); onUppercaseInput('curso')"
+                  style="text-transform: uppercase;"
+                >
+                <div *ngIf="constanciaForm.get('curso')?.invalid && constanciaForm.get('curso')?.touched" 
+                     class="text-danger small">
+                  <span *ngIf="constanciaForm.get('curso')?.errors?.['required']">El nombre del curso es requerido</span>
+                  <span *ngIf="constanciaForm.get('curso')?.errors?.['invalidCourse']">No se permiten símbolos + o - en el nombre del curso</span>
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Duración (horas) *</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  formControlName="duracion"
+                  min="1"
+                  placeholder="Ej. 8"
+                >
+                <div *ngIf="constanciaForm.get('duracion')?.invalid && constanciaForm.get('duracion')?.touched" 
+                     class="text-danger small">
+                  Ingrese una duración válida en horas
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha de inicio *</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  formControlName="fechaInicio"
+                >
+                <div *ngIf="constanciaForm.get('fechaInicio')?.invalid && constanciaForm.get('fechaInicio')?.touched" 
+                     class="text-danger small">
+                  La fecha de inicio es requerida
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha de fin *</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  formControlName="fechaFin"
+                >
+                <div *ngIf="constanciaForm.get('fechaFin')?.invalid && constanciaForm.get('fechaFin')?.touched" 
+                     class="text-danger small">
+                  La fecha de fin es requerida
+                </div>
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Orientación de la hoja</label>
+                <select class="form-select" formControlName="orientacion">
+                  <option value="vertical">Vertical</option>
+                  <option value="horizontal">Horizontal</option>
+                </select>
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Posición X (cm)</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  formControlName="posicionX"
+                  min="0"
+                  [disabled]="constanciaForm.get('useDefaultLayout')?.value"
+                >
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Posición Y (cm)</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  formControlName="posicionY"
+                  min="0"
+                  [disabled]="constanciaForm.get('useDefaultLayout')?.value"
+                >
+              </div>
+
+              <div class="col-12 mb-2">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="switchDefaultLayoutEdit" [(ngModel)]="constanciaForm.controls['useDefaultLayout'].value" [ngModelOptions]="{standalone: true}" (change)="onDefaultLayoutToggle()">
+                  <label class="form-check-label" for="switchDefaultLayoutEdit">
+                    Usar layout por defecto
+                  </label>
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">
+                  <i class="bi bi-image me-1"></i>
+                  Nueva imagen de fondo (opcional)
+                </label>
+                <input 
+                  #imageInput
+                  type="file" 
+                  class="form-control" 
+                  accept="image/*"
+                  (change)="onFileSelected($event)"
+                  [attr.disabled]="constanciaForm.get('useDefaultLayout')?.value ? true : null"
+                >
+                <div class="form-text">
+                  Deja vacío para mantener la imagen actual
+                </div>
+                <div class="mt-2" *ngIf="previewImage && !constanciaForm.get('useDefaultLayout')?.value">
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeImage()">
+                    <i class="bi bi-trash me-1"></i> Quitar imagen
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Previsualización de imagen -->
+            <div *ngIf="previewImage" class="mb-3">
+              <label class="form-label">Previsualización de imagen:</label>
+              <div class="text-center">
+                <img 
+                  [src]="previewImage" 
+                  alt="Imagen de fondo" 
+                  class="img-fluid border rounded"
+                  style="max-height: 200px;"
+                >
+              </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="d-flex gap-2">
+              <button 
+                type="button" 
+                class="btn btn-outline-primary"
+                (click)="previewConstancia()"
+                [disabled]="constanciaForm.invalid"
+              >
+                <i class="bi bi-eye me-1"></i>
+                Previsualizar
+              </button>
+              
+              <button 
+                type="button" 
+                class="btn btn-primary"
+                (click)="saveChanges()"
+                [disabled]="constanciaForm.invalid || isSaving"
+              >
+                <span *ngIf="isSaving" class="spinner-border spinner-border-sm me-1"></span>
+                <i *ngIf="!isSaving" class="bi bi-check me-1"></i>
+                {{ isSaving ? 'Guardando...' : 'Guardar Cambios' }}
+              </button>
+              
+              <button 
+                type="button" 
+                class="btn btn-outline-secondary"
+                (click)="cancelEdit()"
+              >
+                <i class="bi bi-x me-1"></i>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Panel de previsualización -->
+      <div *ngIf="showEditForm" class="card mt-3">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Previsualización</h5>
+        </div>
+        <div class="card-body">
+          <div *ngIf="previewGenerated; else noPreview" class="text-center">
+            <img [src]="previewGenerated" alt="Previsualización" class="img-fluid border rounded" style="max-height: 300px;">
+            <p class="text-muted small mt-2">Previsualización generada</p>
+          </div>
+          <ng-template #noPreview>
+            <div *ngIf="previewImage" class="text-center">
+              <img 
+                [src]="previewImage" 
+                alt="Imagen de fondo" 
+                class="img-fluid border rounded"
+                style="max-height: 200px;"
+              >
+              <p class="text-muted small mt-2">Imagen de fondo cargada</p>
+            </div>
+            
+            <div *ngIf="!previewImage" class="text-center text-muted">
+              <i class="bi bi-image" style="font-size: 3rem;"></i>
+              <p class="mt-2">No hay imagen de fondo</p>
+              <small>Se usará el layout por defecto</small>
+            </div>
+          </ng-template>
+        </div>
+      </div>
+
+      <!-- Mensaje cuando no hay resultados -->
+      <div *ngIf="showResults && !constanciaData" class="card">
+        <div class="card-body text-center">
+          <i class="bi bi-search" style="font-size: 3rem; color: #6c757d;"></i>
+          <h5 class="mt-3">No se encontraron resultados</h5>
+          <p class="text-muted">Intenta con otros criterios de búsqueda.</p>
+        </div>
+      </div>
+
+      <!-- Mensaje inicial -->
+      <div *ngIf="!showResults" class="card">
+        <div class="card-body text-center">
+          <i class="bi bi-pencil-square" style="font-size: 3rem; color: #6c757d;"></i>
+          <h5 class="mt-3">Modificar Constancias</h5>
+          <p class="text-muted">
+            Utiliza el formulario para buscar y modificar constancias existentes.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

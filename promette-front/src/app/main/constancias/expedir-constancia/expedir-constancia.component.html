@@ -1,0 +1,328 @@
+<div class="container-fluid p-4">
+  <div class="row">
+    <div class="col-12">
+      <h2 class="mb-4">
+        <i class="bi bi-file-earmark-plus me-2"></i>
+        Expedir Constancia
+      </h2>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- Formulario principal -->
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Datos de la Constancia</h5>
+        </div>
+        <div class="card-body">
+          <form [formGroup]="constanciaForm" (ngSubmit)="generateConstancia()">
+            <div class="row">
+              <!-- Carga de archivo Excel -->
+              <div class="col-12 mb-3">
+                <label class="form-label">
+                  <i class="bi bi-file-earmark-excel me-1"></i>
+                  Cargar participantes desde Excel
+                </label>
+                <input 
+                  type="file" 
+                  class="form-control" 
+                  accept=".xlsx,.xls"
+                  #excelInput
+                  (change)="onExcelFileSelected($event)"
+                >
+                <div class="form-text">
+                  <strong>Estructura del archivo Excel:</strong><br>
+                  Las columnas deben seguir el mismo orden del formulario:<br>
+                  Nombre(s), Apellido Paterno, Apellido Materno, CURP, Correo Electrónico, Nombre del Curso, Duración (horas), Fecha de Inicio, Fecha de Fin
+                </div>
+                <button type="button" class="btn btn-link px-0 mt-2" (click)="downloadExcelTemplate()">
+                  <i class="bi bi-download me-1"></i> Descargar plantilla Excel
+                </button>
+                <div class="mt-2">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearExcelFile()">
+                    <i class="bi bi-x-circle me-1"></i>
+                    Limpiar archivo Excel
+                  </button>
+                </div>
+              </div>
+
+              <!-- Datos del participante -->
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Nombre(s) *</label>
+                <input type="text" class="form-control" formControlName="nombre" placeholder="Nombre(s)" (input)="onNameInput($event, 'nombre'); onUppercaseInput('nombre')" style="text-transform: uppercase;">
+                <div *ngIf="constanciaForm.get('nombre')?.invalid && constanciaForm.get('nombre')?.touched" class="text-danger small">
+                  <span *ngIf="constanciaForm.get('nombre')?.errors?.['required']">El nombre es requerido</span>
+                  <span *ngIf="constanciaForm.get('nombre')?.errors?.['invalidName']">Solo se permiten letras, espacios y acentos</span>
+                </div>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Apellido paterno *</label>
+                <input type="text" class="form-control" formControlName="apellidoPaterno" placeholder="Apellido paterno" (input)="onNameInput($event, 'apellidoPaterno'); onUppercaseInput('apellidoPaterno')" style="text-transform: uppercase;">
+                <div *ngIf="constanciaForm.get('apellidoPaterno')?.invalid && constanciaForm.get('apellidoPaterno')?.touched" class="text-danger small">
+                  <span *ngIf="constanciaForm.get('apellidoPaterno')?.errors?.['required']">Requerido</span>
+                  <span *ngIf="constanciaForm.get('apellidoPaterno')?.errors?.['invalidName']">Solo se permiten letras, espacios y acentos</span>
+                </div>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Apellido materno *</label>
+                <input type="text" class="form-control" formControlName="apellidoMaterno" placeholder="Apellido materno" (input)="onNameInput($event, 'apellidoMaterno'); onUppercaseInput('apellidoMaterno')" style="text-transform: uppercase;">
+                <div *ngIf="constanciaForm.get('apellidoMaterno')?.invalid && constanciaForm.get('apellidoMaterno')?.touched" class="text-danger small">
+                  <span *ngIf="constanciaForm.get('apellidoMaterno')?.errors?.['required']">Requerido</span>
+                  <span *ngIf="constanciaForm.get('apellidoMaterno')?.errors?.['invalidName']">Solo se permiten letras, espacios y acentos</span>
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">CURP *</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="curp"
+                  placeholder="ABCD123456HDFGHG01"
+                  maxlength="18"
+                  (input)="onCurpInput($event)"
+                  style="text-transform: uppercase;"
+                >
+                <div *ngIf="constanciaForm.get('curp')?.invalid && constanciaForm.get('curp')?.touched" 
+                     class="text-danger small">
+                  CURP inválida
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Correo electrónico *</label>
+                <input 
+                  type="email" 
+                  class="form-control" 
+                  formControlName="correo"
+                  placeholder="ejemplo@correo.com"
+                >
+                <div *ngIf="constanciaForm.get('correo')?.invalid && constanciaForm.get('correo')?.touched" 
+                     class="text-danger small">
+                  Correo inválido
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Nombre del curso *</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  formControlName="curso"
+                  placeholder="Nombre del curso o taller"
+                  (input)="onCourseInput($event); onUppercaseInput('curso')"
+                  style="text-transform: uppercase;"
+                >
+                <div *ngIf="constanciaForm.get('curso')?.invalid && constanciaForm.get('curso')?.touched" 
+                     class="text-danger small">
+                  <span *ngIf="constanciaForm.get('curso')?.errors?.['required']">El nombre del curso es requerido</span>
+                  <span *ngIf="constanciaForm.get('curso')?.errors?.['invalidCourse']">No se permiten símbolos + o - en el nombre del curso</span>
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Duración (horas) *</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  formControlName="duracion"
+                  min="1"
+                  placeholder="Ej. 8"
+                >
+                <div *ngIf="constanciaForm.get('duracion')?.invalid && constanciaForm.get('duracion')?.touched" 
+                     class="text-danger small">
+                  Ingrese una duración válida en horas
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha de inicio *</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  formControlName="fechaInicio"
+                >
+                <div *ngIf="constanciaForm.get('fechaInicio')?.invalid && constanciaForm.get('fechaInicio')?.touched" 
+                     class="text-danger small">
+                  La fecha de inicio es requerida
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha de fin *</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  formControlName="fechaFin"
+                  [min]="constanciaForm.get('fechaInicio')?.value"
+                >
+                <div *ngIf="constanciaForm.get('fechaFin')?.invalid && constanciaForm.get('fechaFin')?.touched" 
+                     class="text-danger small">
+                  La fecha de fin es requerida
+                </div>
+              </div>
+            </div>
+
+            <!-- Configuración del layout -->
+            <hr class="my-4">
+            <h6 class="mb-3">
+              <i class="bi bi-gear me-1"></i>
+              Configuración del Layout
+            </h6>
+
+            <div class="row">
+              <div class="col-12 mb-2">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="switchDefaultLayout" [(ngModel)]="useDefaultLayout" [ngModelOptions]="{standalone: true}" name="useDefaultLayout" (change)="onDefaultLayoutToggle()">
+                  <label class="form-check-label" for="switchDefaultLayout">
+                    Usar layout por defecto
+                  </label>
+                </div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Orientación de la hoja</label>
+                <select class="form-select" formControlName="orientacion" [disabled]="useDefaultLayout">
+                  <option value="vertical">Vertical</option>
+                  <option value="horizontal">Horizontal</option>
+                </select>
+              </div>
+
+              <div class="col-md-3 mb-3">
+                <label class="form-label">Posición X (cm)</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  formControlName="posicionX"
+                  min="0"
+                  [disabled]="useDefaultLayout"
+                >
+              </div>
+
+              <div class="col-md-3 mb-3">
+                <label class="form-label">Posición Y (cm)</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  formControlName="posicionY"
+                  min="0"
+                  [disabled]="useDefaultLayout"
+                >
+              </div>
+            </div>
+
+            <!-- Carga de imagen de fondo -->
+            <div class="mb-3">
+              <label class="form-label">
+                <i class="bi bi-image me-1"></i>
+                Imagen de fondo (tamaño carta)
+              </label>
+              <input 
+                #imageInput
+                type="file" 
+                class="form-control" 
+                accept="image/*"
+                (change)="onFileSelected($event)"
+                [attr.disabled]="useDefaultLayout ? true : null"
+              >
+              <div class="form-text">
+                Recomendado: 2480x3508 px (300 DPI) para impresión de calidad
+              </div>
+              <div class="mt-2" *ngIf="previewImage && !useDefaultLayout">
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeImage()">
+                  <i class="bi bi-trash me-1"></i> Quitar imagen
+                </button>
+              </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="d-flex gap-2">
+              <button 
+                type="button" 
+                class="btn btn-outline-secondary"
+                (click)="clearForm()"
+              >
+                <i class="bi bi-eraser me-1"></i>
+                Limpiar formulario
+              </button>
+              
+              <button 
+                type="button" 
+                class="btn btn-outline-primary"
+                (click)="previewConstancia()"
+                [disabled]="constanciaForm.invalid"
+              >
+                <i class="bi bi-eye me-1"></i>
+                Previsualizar
+              </button>
+              
+              <button 
+                type="submit" 
+                class="btn btn-primary"
+                [disabled]="constanciaForm.invalid || isGenerating"
+              >
+                <span *ngIf="isGenerating" class="spinner-border spinner-border-sm me-1"></span>
+                <i *ngIf="!isGenerating" class="bi bi-download me-1"></i>
+                {{ isGenerating ? 'Generando...' : 'Generar y Descargar' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de previsualización -->
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Previsualización</h5>
+        </div>
+        <div class="card-body">
+          <div *ngIf="previewGenerated; else noPreview" class="text-center">
+            <img [src]="previewGenerated" alt="Previsualización" class="img-fluid border rounded" style="max-height: 300px;">
+            <p class="text-muted small mt-2">Previsualización generada</p>
+          </div>
+          <ng-template #noPreview>
+            <div *ngIf="previewImage" class="text-center">
+            <img 
+              [src]="previewImage" 
+              alt="Imagen de fondo" 
+              class="img-fluid border rounded"
+              style="max-height: 300px;"
+            >
+            <p class="text-muted small mt-2">Imagen de fondo cargada</p>
+          </div>
+          
+          <div *ngIf="!previewImage" class="text-center text-muted">
+            <i class="bi bi-image" style="font-size: 3rem;"></i>
+            <p class="mt-2">No hay imagen de fondo</p>
+            <small>Se usará el layout por defecto</small>
+          </div>
+          </ng-template>
+        </div>
+      </div>
+
+      <!-- Información del QR -->
+      <div class="card mt-3">
+        <div class="card-header">
+          <h6 class="card-title mb-0">
+            <i class="bi bi-qr-code me-1"></i>
+            Código QR
+          </h6>
+        </div>
+        <div class="card-body">
+          <p class="small text-muted mb-2">
+            Cada constancia incluirá un código QR que permitirá validar su autenticidad.
+          </p>
+          <div class="bg-light p-2 rounded">
+            <small class="text-muted">
+              <strong>URL de validación:</strong><br>
+              https://sice.septlaxcala.gob.mx
+            </small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
